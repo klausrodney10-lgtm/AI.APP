@@ -159,11 +159,14 @@ def load_nova_knowledge():
             ]
         )
 
+import uuid
+
 def remember_exchange(question, answer):
-    #Put this Q and A into long term memory so the AI can remember
     memory.add(
-        documents=[f"Question: {question}\n Answer: {shorten(answer)}"],
-        ids=[f"turn{memory.count()}"]
+        documents=[
+            f"Question: {question}\nAnswer: {shorten(answer)}"
+        ],
+        ids=[f"turn_{uuid.uuid4().hex}"]
     )
 
 load_nova_knowledge()
