@@ -126,7 +126,7 @@ def load_nova_knowledge():
         return
 
     for filename in os.listdir(folder):
-        if not filename.endswith(".pdf") and not filename.endswith(".txt"):
+        if not filename.lower().endswith((".pdf", ".txt", ".md")):
             continue
 
         # Check if this document already exists
@@ -319,7 +319,7 @@ for old in st.session_state.messages:
 user_input = st.chat_input(
     "Ask something here...",
     accept_file=True,
-    file_type=["pdf", "txt"],)
+    file_type=["pdf", "txt", "md"],)
 
 if user_input:
     prompt = user_input.text
@@ -362,8 +362,10 @@ if user_input:
                         good.append(d)
                         if m is None:
                             m = {}
-                        user_sources.append(f"{m.get('source'), ('Unknown')} (chunks {m.get('chunk', '?')})")
-                notes = "\n\n".join(docs)
+                        user_sources.append(
+                            f"{m.get('source', 'Unknown')} (chunk {m.get('chunk', '?')})"
+                        )
+                notes = "\n\n".join(good)
 
             #2. Anything that is relevant to the OLD conversation
             recalled = ""
@@ -374,7 +376,7 @@ if user_input:
                 old_dists = found["distances"][0]
                 old_metas = found["metadatas"][0]
                 old_good = [d for d, s, m in zip(old_docs, old_dists, found["metadatas"][0]) if s < THRESHOLD]
-                recalled = "\n\n".join(old_docs)
+                recalled = "\n\n".join(old_good)
 
             if notes or recalled:
                 full_prompt = (f"Answer using only the notes below. "
@@ -471,34 +473,28 @@ if user_input:
                         "content": shorten(m["content"])
                     })
 
-                messages.append({
-                    "role": "user",
-                    "content": full_prompt
-                })
+            messages.append({
+                "role": "user",
+                "content": full_prompt
+            })
 
-                st.write("✅ Reached AI section")
+            st.write("✅ Reached AI section")
 
-                with st.spinner("⚽ Nova is thinking..."):
-                    try:
-                        st.write("🔥 Sending request to Groq...")
+            with st.spinner("⚽ Nova is thinking..."):
+                try:
+                    r = client.chat.completions.create(
+                        model="openai/gpt-oss-120b",
+                        messages=messages,
+                        temperature=creativity,
+                    )
 
-                        r = client.chat.completions.create(
-                            model="llama-3.3-70b-versatile",
-                            messages=messages,
-                            temperature=creativity,
-                        )
+                    answer = r.choices[0].message.content
+                    st.write(answer)
 
-                        st.write("✅ API worked")
-
-                        answer = r.choices[0].message.content
-
-                        st.write(answer)
-
-                    except Exception as e:
-                        answer = "⚽ Nova could not answer."
-                        st.error(e)
-                        st.write(answer)
-
+                except Exception as e:
+                    answer = "⚽ Nova could not answer."
+                    st.error(f"Groq API error: {e}")
+                    st.write(answer)
                 if user_sources:
                     st.caption("Sources: " + ", ".join(sorted(set(user_sources))))
 

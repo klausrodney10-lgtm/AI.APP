@@ -1,7 +1,9 @@
-﻿streamlit
+﻿
+streamlit
 openai
 python-dotenv
 pypdf
 chromadb
 requests
+
 
